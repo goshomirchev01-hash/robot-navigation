@@ -1,0 +1,23 @@
+# Python's compiled cache files (made automatically, not needed)
+__pycache__/
+*.pyc
+
+# Never upload passwords, keys or Wi-Fi details
+.env
+*.key
+*.pem
+secrets.py
+wpa_supplicant.conf
+
+# Big test output (videos, raw logs) - keep these on the laptop instead
+*.h264
+*.mp4
+*.zip
+
+# Editor and system clutter
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Pimoroni ToF sensor firmware (not our code, kept on the Pi/Pico only)
+*.bin
