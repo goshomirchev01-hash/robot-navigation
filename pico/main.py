@@ -48,14 +48,18 @@ try:
                 buffer = "" # start collecting the next line
                 parts = line.split()
 
-                # act on the command: D = drive, S = stop
+                # act on the command: D = drive, S = stop, Z = reset encoders, counts and times = 0
                 if len(parts) == 3 and parts[0] == "D":
-                    left = int(parts[1])
-                    right = int(parts[2])
+                    left = float(parts[1])
+                    right = float(parts[2])
                     motors.drive(left, right)
                     last_message = time.ticks_ms()
                 elif len(parts) == 1 and parts[0] == "S":
                     motors.stop()
+                    last_message = time.ticks_ms()
+                elif len(parts) == 1 and parts[0] == "Z":
+                    encoders.zero()
+                    start = time.ticks_ms()
                     last_message = time.ticks_ms()
 
                 #anything that isnt empty is a command idk         
