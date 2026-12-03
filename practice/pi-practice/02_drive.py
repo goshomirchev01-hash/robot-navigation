@@ -3,7 +3,7 @@ import time
 
 port = serial.Serial("/dev/ttyACM0", 115200, timeout=1)
 print("sending D for 3 sec")
-for x in range(200):
+for x in range(60):
     port.write(("D 45 45" + "\n").encode())
     time.sleep(0.05)
 

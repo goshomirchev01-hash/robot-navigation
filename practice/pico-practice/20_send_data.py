@@ -2,10 +2,15 @@ import sys
 import select
 import time 
 import motors
+import encoders
+
 
 poll = select.poll()
 poll.register(sys.stdin, select.POLLIN)
 last_message = time.ticks_ms()
+encoders.zero()
+start = time.ticks_ms() # never changes, it is for the time colum 
+last_send = time.ticks_ms() # for the 20 ms timer
 
 try:
     while True: 
@@ -28,6 +33,12 @@ try:
 
         if time.ticks_diff(time.ticks_ms(), last_message) > 200:
             motors.stop()
+        
+        if time.ticks_diff(time.ticks_ms(), last_send) >= 20:
+            left_count, right_count = encoders.read()
+            time_since_start = time.ticks_diff(time.ticks_ms(), start)
+            print(f"{time_since_start},{left_count},{right_count}")
+            last_send = time.ticks_ms()
 
         time.sleep(0.01)
 
