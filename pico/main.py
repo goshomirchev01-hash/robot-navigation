@@ -9,6 +9,7 @@ import motors
 import encoders
 import pimoroni_i2c 
 import breakout_vl53l5cx
+from machine import Pin
 
 #Setup
 #USB input (commands from the Pi)
@@ -17,6 +18,7 @@ poll.register(sys.stdin, select.POLLIN) # watch the USB inout for data arriving
 buffer = "" # collects characters untill a full line has arrived
 
 #Tof
+time.sleep(2)  # let the ToF power up fully after a replug before loading its firmware
 i2c = pimoroni_i2c.PimoroniI2C(sda=6, scl=7, baudrate=1000000) 
 sensor = breakout_vl53l5cx.VL53L5CX(i2c) 
 sensor.set_resolution(breakout_vl53l5cx.RESOLUTION_4X4) 
@@ -31,6 +33,10 @@ encoders.zero()
 start = time.ticks_ms() # never changes, it is for the time colum 
 last_send = time.ticks_ms() # for the 20 ms timer
 last_message = time.ticks_ms() # time of the last good command, used by the watchdog
+
+#Making the LED come on to show that the set up is finished, the Pico is listening to the Pi
+led = Pin(25, Pin.OUT)
+led.on()
 
 #Main loop
 try:
@@ -85,3 +91,4 @@ try:
 
 finally:
     motors.stop()
+    led.off() # main.py has stopped
