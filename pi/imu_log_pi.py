@@ -19,6 +19,7 @@ port = serial.Serial("/dev/ttyACM0", 115200, timeout=1) # timeout=1 so readline 
 #first Z after boot was lost in run24 (time started at 41651, heading not zeroed)
 port.write("\n".encode()) #finishes off any half line the port-opening echo left in the Pico's buffer
 time.sleep(0.2) # let the port settle before the command that matters
+port.reset_input_buffer() # throws away any bytes already waiting in the Pi's receive buffer
 port.write("Z\n".encode())
 
 log = [] # every log is kept here and saved to the csv

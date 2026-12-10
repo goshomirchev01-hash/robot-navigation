@@ -6,6 +6,7 @@
 import serial
 import time 
 import os
+import math
 
 #Settings
 TARGET = 10400
@@ -13,6 +14,8 @@ SPEED = 45
 KP = 0.05
 MAX_CORRECTION = 10
 TIME_OUT_S = 10 # s because the pi uses time.time() instead of time.ticks_ms()
+MM_PER_COUNT = 0.0962 # distance covered by wheel in 1 encoder count
+TRACK_MM = 174 # track width
 
 #File name
 FOLDER = "/home/georgi/robot-navigation/data/stage_2"
@@ -36,6 +39,14 @@ left_power = 0 # the first values to wake the Pico up
 right_power = 0
 stopping = False # After the 1m, keep logging ~0.5s so the csv ends with the robot fully stopped (thats when measuring by tape so its more accurate)
 stop_time = 0
+#Tracking variables
+x_encoders =  0
+y_encoders = 0
+x_gyro = 0
+y_gyro = 0
+heading_encoders = 0
+last_left = 0
+last_right = 0
 
 #Main loop
 try: 
@@ -75,10 +86,27 @@ try:
         except ValueError:
             continue
 
-        print(t, left, right, heading) # just temp for debuging 
+        #ODOMETRY
+        #calculating delta left and right
+        delta_left = left - last_left
+        last_left = left # remeber this rows total so the next row can work out the how manny counts are new 
+        delta_right = right - last_right
+        last_right = right
+
+        delta_p = MM_PER_COUNT*((delta_left + delta_right) / 2) # Δp = c × (Δn_L + Δn_R) / 2
+        heading_encoders = heading_encoders + math.degrees((MM_PER_COUNT * ((delta_right - delta_left) / TRACK_MM))) # Δθ = c × (Δn_R − Δn_L) / W
+
+        #Updates coordinates
+        x_encoders = x_encoders + delta_p * math.cos(math.radians(heading_encoders)) # x = x + Δp × cos θ
+        y_encoders = y_encoders + delta_p * math.sin(math.radians(heading_encoders)) # y = y + Δp × sin θ
+        #Same delta p but uses the gyro heading to compare the 2 
+        x_gyro = x_gyro + delta_p * math.cos(math.radians(heading))
+        y_gyro = y_gyro + delta_p * math.sin(math.radians(heading))
+
+        print(f"Time: {t}, x_encoders: {x_encoders:.2f}, y_encoders: {y_encoders:.2f}, x_gyro: {x_gyro:.2f}, y_gyro: {y_gyro:.2f}") # just temp for debuging 
 
         #Log the picos data + the power the Pi chose
-        log.append((t,left,right,beam,left_power,right_power,gx,gy,gz,ax,ay,az,heading))
+        log.append((t,left,right,beam,left_power,right_power,gx,gy,gz,ax,ay,az,heading,heading_encoders,x_encoders,y_encoders,x_gyro,y_gyro))
 
         #Reached 1m?
         if ((left + right) / 2) >= TARGET and stopping == False:
@@ -111,11 +139,10 @@ finally:
     #Always stop the motors
     port.write("S\n".encode())
     with open(path, "w") as file: 
-        file.write("time_ms,left,right,beam,left_power,right_power,gx,gy,gz,ax,ay,az,heading\n")
-        for t, l, r, b, lp, rp, gx, gy, gz, ax, ay, az, heading in log:
-            file.write(f"{t},{l},{r},{b},{lp},{rp},{gx},{gy},{gz},{ax},{ay},{az},{heading}\n")
+        file.write("time_ms,left,right,beam,left_power,right_power,gx,gy,gz,ax,ay,az,heading,heading_encoders,x_encoders,y_encoders,x_gyro,y_gyro\n")
+        for t, l, r, b, lp, rp, gx, gy, gz, ax, ay, az, heading, heading_encoders, x_encoders, y_encoders, x_gyro, y_gyro in log:
+            file.write(f"{t},{l},{r},{b},{lp},{rp},{gx},{gy},{gz},{ax},{ay},{az},{heading},{heading_encoders},{x_encoders},{y_encoders},{x_gyro},{y_gyro}\n")
     print(f"File Saved in: {path}")
-
 
 
 
